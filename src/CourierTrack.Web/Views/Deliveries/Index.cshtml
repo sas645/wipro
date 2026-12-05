@@ -36,7 +36,7 @@
 
       <details>
         <summary>Record this attempt</summary>
-        <form class="attempt-form" method="post" action="/deliveries/attempt" enctype="multipart/form-data">
+        <form class="attempt-form" method="post" action="/deliveries/attempt" asp-antiforgery="true" enctype="multipart/form-data">
           <input type="hidden" name="AwbNumber" value="@s.AwbNumber" />
           <div class="segmented" style="grid-template-columns:1fr 1fr" role="radiogroup" aria-label="Outcome">
             <input type="radio" id="ok-@s.Id" name="Outcome" value="Delivered" checked />

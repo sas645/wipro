@@ -1,0 +1,185 @@
+{
+  "info": {
+    "name": "CourierTrack API",
+    "description": "CourierTrack microservices through the Ocelot gateway (local) or Azure API Management (cloud). Run the folders top to bottom: tokens are saved into collection variables automatically.\n\nSet `baseUrl` to http://localhost:5000 for local, or to the APIM gateway URL in Azure (and fill `apimKey`).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "apimKey", "value": "" },
+    { "key": "password", "value": "Courier@123" },
+    { "key": "customerToken", "value": "" },
+    { "key": "hubToken", "value": "" },
+    { "key": "agentToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "awb", "value": "" }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key", "value": "Ocp-Apim-Subscription-Key", "type": "string" },
+      { "key": "value", "value": "{{apimKey}}", "type": "string" },
+      { "key": "in", "value": "header", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Auth (JWT, 4 roles)",
+      "item": [
+        {
+          "name": "Token – Customer",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json(); pm.test('role is Customer', () => pm.expect(j.role).to.eql('Customer'));",
+            "pm.collectionVariables.set('customerToken', j.accessToken);"
+          ] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"email\": \"customer@couriertrack.dev\", \"password\": \"{{password}}\" }" },
+            "url": "{{baseUrl}}/auth/token" }
+        },
+        {
+          "name": "Token – Hub staff",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('hubToken', pm.response.json().accessToken);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"email\": \"hub.delhi@couriertrack.dev\", \"password\": \"{{password}}\" }" },
+            "url": "{{baseUrl}}/auth/token" }
+        },
+        {
+          "name": "Token – Delivery agent",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('agentToken', pm.response.json().accessToken);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"email\": \"agent@couriertrack.dev\", \"password\": \"{{password}}\" }" },
+            "url": "{{baseUrl}}/auth/token" }
+        },
+        {
+          "name": "Token – Admin",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('adminToken', pm.response.json().accessToken);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"email\": \"admin@couriertrack.dev\", \"password\": \"{{password}}\" }" },
+            "url": "{{baseUrl}}/auth/token" }
+        },
+        {
+          "name": "Token – wrong password (401)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401', () => pm.response.to.have.status(401));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"email\": \"customer@couriertrack.dev\", \"password\": \"nope-nope\" }" },
+            "url": "{{baseUrl}}/auth/token" }
+        }
+      ]
+    },
+    {
+      "name": "2. Shipment service",
+      "item": [
+        {
+          "name": "Public hub list",
+          "request": { "method": "GET", "url": "{{baseUrl}}/hubs" }
+        },
+        {
+          "name": "Quote (weight-based pricing)",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"senderName\": \"Ananya Rao\", \"senderPhone\": \"9876500001\", \"senderAddress\": \"12 MG Road, Bengaluru\", \"senderPincode\": \"560001\",\n  \"receiverName\": \"Rohit Verma\", \"receiverPhone\": \"9876500002\", \"receiverAddress\": \"45 Connaught Place, New Delhi\", \"receiverPincode\": \"110001\",\n  \"serviceLevel\": \"Express\", \"declaredValue\": 2000, \"isInsured\": true, \"pickupDate\": \"2030-01-01\",\n  \"parcels\": [ { \"description\": \"Books\", \"weightKg\": 2.2, \"lengthCm\": 30, \"widthCm\": 20, \"heightCm\": 10 } ]\n}" },
+            "url": "{{baseUrl}}/shipments/quote" }
+        },
+        {
+          "name": "Book shipment (Customer)",
+          "event": [
+            { "listen": "prerequest", "script": { "exec": ["const d = new Date(); d.setDate(d.getDate() + 1); pm.collectionVariables.set('pickup', d.toISOString().slice(0,10));"] } },
+            { "listen": "test", "script": { "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('awb', pm.response.json().awbNumber);"
+            ] } }
+          ],
+          "request": { "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"senderName\": \"Ananya Rao\", \"senderPhone\": \"9876500001\", \"senderAddress\": \"12 MG Road, Bengaluru\", \"senderPincode\": \"560001\",\n  \"receiverName\": \"Rohit Verma\", \"receiverPhone\": \"9876500002\", \"receiverAddress\": \"45 Connaught Place, New Delhi\", \"receiverPincode\": \"110001\",\n  \"serviceLevel\": \"Express\", \"declaredValue\": 2000, \"isInsured\": true, \"pickupDate\": \"{{pickup}}\",\n  \"parcels\": [ { \"description\": \"Books\", \"weightKg\": 2.2, \"lengthCm\": 30, \"widthCm\": 20, \"heightCm\": 10 } ]\n}" },
+            "url": "{{baseUrl}}/shipments" }
+        },
+        {
+          "name": "My shipments (Customer)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/shipments/mine" }
+        },
+        {
+          "name": "Book as hub staff – forbidden (403)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{hubToken}}" }],
+            "body": { "mode": "raw", "raw": "{}" }, "url": "{{baseUrl}}/shipments" }
+        }
+      ]
+    },
+    {
+      "name": "3. Hub scans → ParcelScanned event",
+      "item": [
+        {
+          "name": "Scan picked up (Hub staff)",
+          "request": { "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{hubToken}}" }],
+            "body": { "mode": "raw", "raw": "{ \"awbNumber\": \"{{awb}}\", \"hubCode\": \"BLR-01\", \"scanType\": \"PickedUp\", \"remarks\": \"Collected from sender\" }" },
+            "url": "{{baseUrl}}/scans" }
+        },
+        {
+          "name": "Scan arrived at destination hub",
+          "request": { "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{hubToken}}" }],
+            "body": { "mode": "raw", "raw": "{ \"awbNumber\": \"{{awb}}\", \"hubCode\": \"DEL-01\", \"scanType\": \"HubInbound\" }" },
+            "url": "{{baseUrl}}/scans" }
+        },
+        {
+          "name": "Scan out for delivery",
+          "request": { "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{hubToken}}" }],
+            "body": { "mode": "raw", "raw": "{ \"awbNumber\": \"{{awb}}\", \"hubCode\": \"DEL-01\", \"scanType\": \"OutForDelivery\" }" },
+            "url": "{{baseUrl}}/scans" }
+        }
+      ]
+    },
+    {
+      "name": "4. Tracking service (Redis cached)",
+      "item": [
+        {
+          "name": "Track by AWB (public)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200', () => pm.response.to.have.status(200));", "pm.test('has steps', () => pm.expect(pm.response.json().steps.length).to.be.above(0));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/tracking/{{awb}}" }
+        },
+        {
+          "name": "Track malformed AWB (422)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('422', () => pm.response.to.have.status(422));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/tracking/CT0000000001" }
+        }
+      ]
+    },
+    {
+      "name": "5. Delivery",
+      "item": [
+        {
+          "name": "Run sheet (Agent)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{agentToken}}" }], "url": "{{baseUrl}}/deliveries/run-sheet" }
+        },
+        {
+          "name": "Failed attempt (Agent) – starts Durable reschedule workflow",
+          "request": { "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{agentToken}}" }],
+            "body": { "mode": "raw", "raw": "{ \"outcome\": \"Failed\", \"reason\": \"CustomerUnavailable\", \"notes\": \"Door locked\" }" },
+            "url": "{{baseUrl}}/deliveries/{{awb}}/attempts" }
+        },
+        {
+          "name": "Reschedule (Customer)",
+          "event": [{ "listen": "prerequest", "script": { "exec": ["const d = new Date(); d.setDate(d.getDate() + 2); pm.collectionVariables.set('newDate', d.toISOString().slice(0,10));"] } }],
+          "request": { "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "body": { "mode": "raw", "raw": "{ \"date\": \"{{newDate}}\", \"slot\": \"Evening\" }" },
+            "url": "{{baseUrl}}/shipments/{{awb}}/reschedule" }
+        }
+      ]
+    },
+    {
+      "name": "6. Notification service",
+      "item": [
+        {
+          "name": "Messages sent for AWB",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/notifications/{{awb}}" }
+        }
+      ]
+    }
+  ]
+}

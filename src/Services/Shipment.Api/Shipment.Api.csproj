@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>CourierTrack.ShipmentApi</RootNamespace>
+    <UserSecretsId>couriertrack-shipment-api</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\CourierTrack.Infrastructure\CourierTrack.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\CourierTrack.Shared\CourierTrack.Shared.csproj" />
+  </ItemGroup>
+</Project>

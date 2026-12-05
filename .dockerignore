@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/.vs/
+**/node_modules/
+**/*.user
+**/appsettings.Development.json
+**/local.settings.json
+**/wwwroot/uploads/
+.git/
+.github/
+.claude/
+docs/
+tests/

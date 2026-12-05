@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>CourierTrack.TrackingApi</RootNamespace>
+    <UserSecretsId>couriertrack-tracking-api</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\CourierTrack.Application\CourierTrack.Application.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\CourierTrack.Shared\CourierTrack.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="$(EfVersion)" />
+  </ItemGroup>
+</Project>

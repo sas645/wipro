@@ -13,7 +13,7 @@
 
 <section class="panel" style="margin-bottom:1.5rem">
   <div class="panel-head"><h2>Add hubs from a spreadsheet</h2><a class="hint" href="/samples/hubs-sample.csv" download>Download a sample file</a></div>
-  <form class="panel-body filters" method="post" action="/admin/hubs/import" enctype="multipart/form-data">
+  <form class="panel-body filters" method="post" action="/admin/hubs/import" asp-antiforgery="true" enctype="multipart/form-data">
     <input class="input" style="padding-top:.55rem;min-width:18rem" type="file" name="file" accept=".csv,text/csv" required />
     <button class="btn btn-primary" type="submit"><icon name="upload" size="16" /> Import hubs</button>
     <span class="hint">Columns: Code, Name, City, State, Pincode, Latitude, Longitude. Existing codes are skipped.</span>
