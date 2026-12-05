@@ -1,0 +1,118 @@
+# build -> test -> docker build -> push to ACR -> deploy Dev -> manual approval -> deploy Prod
+#
+# One-time setup (see docs/DEPLOYMENT.md):
+#   * Azure: run infra/main.bicep for dev and prod; create a federated credential (OIDC) for this repo.
+#   * GitHub repo variables: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, ACR_NAME,
+#     RG_DEV, RG_PROD, APP_PREFIX_DEV, APP_PREFIX_PROD
+#   * GitHub environment "prod" with required reviewers  ->  this is the approval gate.
+# No passwords or connection strings live in GitHub: apps read them from Key Vault with managed identity.
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC login to Azure, no stored client secret
+  contents: read
+
+env:
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  build-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore CourierTrack.sln
+      - run: dotnet build CourierTrack.sln -c Release --no-restore
+      - run: dotnet test tests/CourierTrack.Tests -c Release --no-build
+      - name: Package Azure Functions
+        run: dotnet publish src/Functions/CourierTrack.Functions -c Release -o functions-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: functions
+          path: functions-out
+
+  docker:
+    name: Docker build and push to ACR
+    needs: build-test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - image: couriertrack-web
+            dockerfile: src/CourierTrack.Web/Dockerfile
+          - image: couriertrack-gateway
+            dockerfile: src/Gateway/CourierTrack.Gateway/Dockerfile
+          - image: couriertrack-shipment
+            dockerfile: src/Services/Shipment.Api/Dockerfile
+          - image: couriertrack-tracking
+            dockerfile: src/Services/Tracking.Api/Dockerfile
+          - image: couriertrack-notification
+            dockerfile: src/Services/Notification.Api/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Log in to ACR
+        run: az acr login --name ${{ vars.ACR_NAME }}
+      - name: Build and push ${{ matrix.image }}
+        run: |
+          REG=${{ vars.ACR_NAME }}.azurecr.io
+          docker build -f ${{ matrix.dockerfile }} -t $REG/${{ matrix.image }}:$IMAGE_TAG -t $REG/${{ matrix.image }}:latest .
+          docker push --all-tags $REG/${{ matrix.image }}
+
+  deploy-dev:
+    name: Deploy to Dev
+    needs: docker
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Point App Services at the new images
+        run: ./scripts/deploy-images.sh "${{ vars.RG_DEV }}" "${{ vars.APP_PREFIX_DEV }}" "${{ vars.ACR_NAME }}" "$IMAGE_TAG"
+      - uses: actions/download-artifact@v4
+        with: { name: functions, path: functions-out }
+      - uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ vars.APP_PREFIX_DEV }}-func
+          package: functions-out
+      - name: Smoke test
+        run: curl --fail --retry 10 --retry-delay 15 "https://${{ vars.APP_PREFIX_DEV }}-gateway.azurewebsites.net/health"
+
+  deploy-prod:
+    name: Deploy to Prod
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    environment: prod        # required reviewers on this environment = manual approval gate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Point App Services at the approved images
+        run: ./scripts/deploy-images.sh "${{ vars.RG_PROD }}" "${{ vars.APP_PREFIX_PROD }}" "${{ vars.ACR_NAME }}" "$IMAGE_TAG"
+      - uses: actions/download-artifact@v4
+        with: { name: functions, path: functions-out }
+      - uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ vars.APP_PREFIX_PROD }}-func
+          package: functions-out
+      - name: Smoke test
+        run: curl --fail --retry 10 --retry-delay 15 "https://${{ vars.APP_PREFIX_PROD }}-gateway.azurewebsites.net/health"

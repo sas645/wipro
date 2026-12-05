@@ -1,0 +1,33 @@
+# Runs on every pull request: the required status check for branch protection on main.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ["feature/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore CourierTrack.sln
+      - name: Build
+        run: dotnet build CourierTrack.sln -c Release --no-restore
+      - name: Test
+        run: dotnet test tests/CourierTrack.Tests -c Release --no-build --logger "trx;LogFileName=results.trx" --collect:"XPlat Code Coverage"
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: tests/**/TestResults/**
