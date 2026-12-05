@@ -1,0 +1,42 @@
+@model IReadOnlyList<Hub>
+@{ ViewData["Title"] = "Hubs"; }
+
+<div class="page-head">
+  <div>
+    <h1>Hubs</h1>
+    <p>Each hub serves every pincode that shares its first three digits.</p>
+  </div>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <a class="btn btn-ghost" href="/admin/hubs.csv"><icon name="download" size="16" /> Export CSV</a>
+  </div>
+</div>
+
+<section class="panel" style="margin-bottom:1.5rem">
+  <div class="panel-head"><h2>Add hubs from a spreadsheet</h2><a class="hint" href="/samples/hubs-sample.csv" download>Download a sample file</a></div>
+  <form class="panel-body filters" method="post" action="/admin/hubs/import" enctype="multipart/form-data">
+    <input class="input" style="padding-top:.55rem;min-width:18rem" type="file" name="file" accept=".csv,text/csv" required />
+    <button class="btn btn-primary" type="submit"><icon name="upload" size="16" /> Import hubs</button>
+    <span class="hint">Columns: Code, Name, City, State, Pincode, Latitude, Longitude. Existing codes are skipped.</span>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Code</th><th>Name</th><th>City</th><th>State</th><th>Pincode</th><th>Location</th></tr></thead>
+      <tbody>
+        @foreach (var h in Model)
+        {
+          <tr>
+            <td class="cell-awb">@h.Code</td>
+            <td>@h.Name</td>
+            <td>@h.City</td>
+            <td>@h.State</td>
+            <td class="mono">@h.Pincode</td>
+            <td class="muted">@h.Latitude.ToString("0.000"), @h.Longitude.ToString("0.000")</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

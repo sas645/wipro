@@ -1,0 +1,31 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Network overview";
+    var s = Model.Stats;
+}
+
+<div class="page-head">
+  <div>
+    <h1>Network overview</h1>
+    <p>@Model.Hubs.Count hubs live. Figures refresh each time you open this page.</p>
+  </div>
+  <a class="btn btn-ghost" asp-action="FailedDeliveries"><icon name="alert" size="16" /> Failed-delivery report</a>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><span>All shipments</span><strong data-count="@s.TotalShipments">@s.TotalShipments</strong></div>
+  <div class="kpi"><span>Moving between hubs</span><strong data-count="@s.InTransit">@s.InTransit</strong></div>
+  <div class="kpi signal"><span>Out for delivery</span><br /><strong data-count="@s.OutForDelivery">@s.OutForDelivery</strong></div>
+  <div class="kpi"><span>Delivered today / failed today</span><strong>@s.DeliveredToday / @s.FailedToday</strong></div>
+  <div class="kpi"><span>Booked this month</span><strong data-count="@s.RevenueThisMonth" data-money>₹@s.RevenueThisMonth.ToString("N0")</strong></div>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>Latest movement</h2><a class="btn btn-ghost btn-sm" asp-controller="Hub" asp-action="Inventory">Open inventory</a></div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>AWB</th><th>Route</th><th>Receiver</th><th>Status</th><th>Now at</th><th>Updated</th></tr></thead>
+      <tbody><partial name="_ShipmentRows" model="Model.Recent" /></tbody>
+    </table>
+  </div>
+</section>

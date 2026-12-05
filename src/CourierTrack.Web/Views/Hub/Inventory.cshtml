@@ -1,0 +1,36 @@
+@model IReadOnlyList<Shipment>
+@{
+    ViewData["Title"] = "Hub inventory";
+    var q = Context.Request.Query["q"].ToString();
+    var status = Context.Request.Query["status"].ToString();
+}
+
+<div class="page-head">
+  <div>
+    <h1>Hub inventory</h1>
+    <p>Shipments at or heading to @(User.IsInRole("Admin") ? "any hub" : User.FindFirst("hub_code")?.Value ?? "your hub"). Results update as you type.</p>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <form class="filters" action="/hub/inventory" method="get" data-ajax-filter="#inventory-rows" role="search">
+      <label class="sr-only" for="q">Search</label>
+      <input id="q" name="q" class="input" value="@q" placeholder="AWB, receiver phone or name" />
+      <label class="sr-only" for="status">Status</label>
+      <select id="status" name="status" class="input select">
+        <option value="">Any status</option>
+        @foreach (var s in Enum.GetValues<ShipmentStatus>())
+        {
+          <option value="@s" selected="@(status == s.ToString())">@TrackingService.Humanize(s.ToString())</option>
+        }
+      </select>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>AWB</th><th>Route</th><th>Receiver</th><th>Status</th><th>Now at</th><th>Updated</th></tr></thead>
+      <tbody id="inventory-rows"><partial name="_ShipmentRows" model="Model" /></tbody>
+    </table>
+  </div>
+</div>

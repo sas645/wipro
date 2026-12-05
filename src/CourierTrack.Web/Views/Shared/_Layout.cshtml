@@ -1,0 +1,110 @@
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string c, string? a = null) => c == controller && (a is null || a == action) ? "nav-link active" : "nav-link";
+    var name = User.Identity?.Name ?? "";
+    var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0]));
+    var role = User.GetRole();
+    var roleLabel = role switch { UserRole.HubStaff => "Hub staff", UserRole.DeliveryAgent => "Delivery agent", _ => role?.ToString() };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <partial name="_Head" />
+  @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+  <partial name="_Icons" />
+
+  @if (signedIn)
+  {
+    <div class="shell" id="shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <partial name="_Brand" />
+
+        @if (role is UserRole.Customer or UserRole.Admin)
+        {
+          <div class="nav-group">
+            <div class="nav-group-title">Shipping</div>
+            <a class="@Active("Shipments", "Index")" asp-controller="Shipments" asp-action="Index"><icon name="package" /> My shipments</a>
+            <a class="@Active("Shipments", "Book")" href="/book"><icon name="plus" /> Book a shipment</a>
+          </div>
+        }
+        @if (role is UserRole.HubStaff or UserRole.Admin)
+        {
+          <div class="nav-group">
+            <div class="nav-group-title">Hub operations</div>
+            <a class="@Active("Hub", "Scan")" asp-controller="Hub" asp-action="Scan"><icon name="scan" /> Scan console</a>
+            <a class="@Active("Hub", "Inventory")" asp-controller="Hub" asp-action="Inventory"><icon name="list" /> Hub inventory</a>
+          </div>
+        }
+        @if (role is UserRole.DeliveryAgent or UserRole.Admin)
+        {
+          <div class="nav-group">
+            <div class="nav-group-title">Last mile</div>
+            <a class="@Active("Deliveries")" asp-controller="Deliveries" asp-action="Index"><icon name="truck" /> Run sheet</a>
+          </div>
+        }
+        @if (role is UserRole.Admin)
+        {
+          <div class="nav-group">
+            <div class="nav-group-title">Network</div>
+            <a class="@Active("Admin", "Index")" asp-controller="Admin" asp-action="Index"><icon name="grid" /> Overview</a>
+            <a class="@Active("Admin", "FailedDeliveries")" asp-controller="Admin" asp-action="FailedDeliveries"><icon name="alert" /> Failed deliveries</a>
+            <a class="@Active("Admin", "Hubs")" asp-controller="Admin" asp-action="Hubs"><icon name="hub" /> Hubs</a>
+          </div>
+        }
+        <div class="nav-group">
+          <div class="nav-group-title">Anyone</div>
+          <a class="@Active("Track")" asp-controller="Track" asp-action="Index"><icon name="search" /> Track a parcel</a>
+        </div>
+
+        <div class="sidebar-foot">
+          <span class="avatar" aria-hidden="true">@initials</span>
+          <div class="who"><strong>@name</strong><span>@roleLabel</span></div>
+          <form method="post" asp-controller="Account" asp-action="Logout">
+            <button class="icon-btn" type="submit" title="Sign out" aria-label="Sign out"><icon name="logout" /></button>
+          </form>
+        </div>
+      </aside>
+
+      <div class="main">
+        <header class="topbar">
+          <button class="icon-btn menu-btn" type="button" data-nav-toggle aria-label="Open menu"><icon name="menu" size="22" /></button>
+          <form class="quick-track" action="/track" method="get" data-quick-track role="search">
+            <icon name="search" size="16" />
+            <label class="sr-only" for="qt">Track by AWB</label>
+            <input id="qt" class="input" name="awb" placeholder="Track an AWB, e.g. CT…" autocomplete="off" maxlength="12" />
+          </form>
+        </header>
+        <main class="page" id="main">
+          @RenderBody()
+        </main>
+      </div>
+    </div>
+  }
+  else
+  {
+    <header class="site-nav">
+      <partial name="_Brand" />
+      <nav aria-label="Site">
+        <a class="hide-sm" asp-controller="Track" asp-action="Index">Track</a>
+        <a class="hide-sm" asp-controller="Account" asp-action="Register">Create account</a>
+        <a class="btn btn-ink btn-sm" asp-controller="Account" asp-action="Login">Sign in</a>
+      </nav>
+    </header>
+    <main id="main">
+      @RenderBody()
+    </main>
+    <footer class="site-foot">
+      <div><span>CourierTrack, a college project built on ASP.NET Core.</span><span>Tracking is public. Receiver names are masked.</span></div>
+    </footer>
+  }
+
+  <partial name="_Toasts" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="~/js/site.js" asp-append-version="true"></script>
+  @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

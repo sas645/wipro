@@ -1,0 +1,49 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Create account";
+    ViewData["ArtTitle"] = "Your first shipment is two minutes away.";
+    ViewData["ArtText"] = "Create a customer account to book pickups, see prices up front and reschedule deliveries.";
+    Layout = "_AuthLayout";
+}
+
+<form method="post" asp-action="Register">
+  <div>
+    <h1>Create your account</h1>
+    <p class="muted" style="margin-top:.35rem">Already have one? <a asp-action="Login">Sign in</a>.</p>
+  </div>
+
+  <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+  <div class="field">
+    <label asp-for="FullName"></label>
+    <input asp-for="FullName" class="input" autocomplete="name" />
+    <span asp-validation-for="FullName" class="field-validation-error"></span>
+  </div>
+  <div class="field">
+    <label asp-for="Email"></label>
+    <input asp-for="Email" class="input" autocomplete="email" />
+    <span asp-validation-for="Email" class="field-validation-error"></span>
+  </div>
+  <div class="field">
+    <label asp-for="Phone">Mobile number</label>
+    <input asp-for="Phone" class="input" inputmode="numeric" autocomplete="tel-national" maxlength="10" />
+    <span asp-validation-for="Phone" class="field-validation-error"></span>
+  </div>
+  <div class="grid-2">
+    <div class="field">
+      <label asp-for="Password"></label>
+      <input asp-for="Password" class="input" autocomplete="new-password" />
+      <span asp-validation-for="Password" class="field-validation-error"></span>
+    </div>
+    <div class="field">
+      <label asp-for="ConfirmPassword"></label>
+      <input asp-for="ConfirmPassword" class="input" autocomplete="new-password" />
+      <span asp-validation-for="ConfirmPassword" class="field-validation-error"></span>
+    </div>
+  </div>
+  <p class="hint">At least 8 characters with upper and lower case letters and a number.</p>
+
+  <button class="btn btn-primary" type="submit" style="justify-content:center">Create account</button>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

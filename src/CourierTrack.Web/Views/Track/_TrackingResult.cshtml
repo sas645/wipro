@@ -1,0 +1,77 @@
+@model TrackingView
+@{
+    var eta = Model.RescheduledFor ?? Model.PromisedDate;
+    var delivered = Model.Status == ShipmentStatus.Delivered;
+    var failed = Model.Status is ShipmentStatus.DeliveryFailed or ShipmentStatus.ReturnedToOrigin;
+    var slot = Model.RescheduledSlot switch { DeliverySlot.Morning => "9am – 12pm", DeliverySlot.Afternoon => "12pm – 4pm", DeliverySlot.Evening => "4pm – 8pm", _ => null };
+}
+
+<div class="result result-enter">
+  <article class="waybill">
+    <div class="waybill-row waybill-head">
+      <span class="mono" style="font-weight:600">@Model.AwbNumber</span>
+      <status-pill status="@Model.Status" />
+    </div>
+
+    <div class="waybill-row">
+      <div class="route-code">
+        <div><strong>@Model.OriginCode</strong><div class="muted" style="font-size:.85rem">@Model.OriginCity</div></div>
+        <span class="route-line" aria-hidden="true"></span>
+        <div style="text-align:right"><strong>@Model.DestinationCode</strong><div class="muted" style="font-size:.85rem">@Model.DestinationCity</div></div>
+      </div>
+      <div class="progress" style="margin-top:1.25rem" role="progressbar" aria-valuenow="@Model.ProgressPercent" aria-valuemin="0" aria-valuemax="100" aria-label="Delivery progress">
+        <i data-p="@Model.ProgressPercent"></i>
+      </div>
+    </div>
+
+    <div class="waybill-split">
+      <div class="waybill-row">
+        <span class="label-sm">@(delivered ? "Delivered" : Model.RescheduledFor is not null ? "Rescheduled for" : "Expected by")</span>
+        <div class="eta"><strong>@eta.ToString("dddd, d MMM")</strong></div>
+        @if (slot is not null) { <span class="hint">Between @slot</span> }
+      </div>
+      <div class="waybill-row">
+        <span class="label-sm">Receiver</span>
+        <div class="eta"><strong>@Model.ReceiverName</strong></div>
+        <span class="hint">Booked @Model.BookedAt.ToString("d MMM yyyy")</span>
+      </div>
+    </div>
+
+    <div class="waybill-row">
+      <svg class="barcode barcode-live" data-barcode="@Model.AwbNumber" preserveAspectRatio="none" aria-label="Barcode for @Model.AwbNumber" role="img"></svg>
+    </div>
+  </article>
+
+  @if (failed)
+  {
+    <div class="notice notice-warn" style="margin-top:1.5rem">
+      <icon name="calendar" />
+      <span>
+        @if (Model.Status == ShipmentStatus.ReturnedToOrigin)
+        { <text>After three failed attempts this parcel is on its way back to the sender.</text> }
+        else
+        { <text>We couldn't deliver this parcel. The sender can pick a new date from their shipments page, or you can ask our assistant to reschedule it.</text> }
+      </span>
+    </div>
+  }
+
+  <section class="panel" style="margin-top:1.5rem">
+    <div class="panel-head"><h2>Journey</h2><span class="hint">Latest first, times in your timezone</span></div>
+    <div class="panel-body">
+      <ol class="timeline reveal">
+        @foreach (var step in Model.Steps)
+        {
+          <li>
+            <time datetime="@step.At.ToString("o")">@step.At.ToLocalTime().ToString("d MMM, HH:mm")</time>
+            <span class="dot k-@step.Kind" aria-hidden="true"></span>
+            <div>
+              <strong>@step.Title</strong>
+              <div class="where">@step.Location</div>
+              @if (!string.IsNullOrEmpty(step.Detail)) { <div class="detail">@step.Detail</div> }
+            </div>
+          </li>
+        }
+      </ol>
+    </div>
+  </section>
+</div>

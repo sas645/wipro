@@ -1,0 +1,81 @@
+@model Shipment
+@{
+    ViewData["Title"] = Model.AwbNumber;
+    var view = TrackingService.Build(Model);
+    var canReschedule = Model.Status is ShipmentStatus.DeliveryFailed or ShipmentStatus.Rescheduled or ShipmentStatus.AtHub or ShipmentStatus.InTransit;
+}
+
+<div class="page-head">
+  <div>
+    <h1 class="mono" style="font-family:var(--mono)">@Model.AwbNumber</h1>
+    <p>Booked @Model.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm"), @Model.ServiceLevel service</p>
+  </div>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <a class="btn btn-ghost" href="/track/@Model.AwbNumber"><icon name="search" size="16" /> Public tracking page</a>
+    @if (Model.Status == ShipmentStatus.Booked)
+    {
+      <form method="post" asp-action="Cancel" asp-route-awb="@Model.AwbNumber" data-confirm="Cancel shipment @Model.AwbNumber? This can't be undone.">
+        <button class="btn btn-danger" type="submit"><icon name="x" size="16" /> Cancel shipment</button>
+      </form>
+    }
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div style="display:grid;gap:1.5rem">
+    <partial name="~/Views/Track/_TrackingResult.cshtml" model="view" />
+  </div>
+
+  <div style="display:grid;gap:1.5rem;align-content:start">
+    @if (canReschedule)
+    {
+      <section class="panel">
+        <div class="panel-head"><h2>Change delivery date</h2></div>
+        <form class="panel-body" method="post" asp-action="Reschedule" style="display:grid;gap:1rem">
+          <input type="hidden" name="AwbNumber" value="@Model.AwbNumber" />
+          <div class="field">
+            <label for="Date">New delivery date</label>
+            <input class="input" type="date" id="Date" name="Date" required
+                   min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" max="@DateTime.Today.AddDays(7).ToString("yyyy-MM-dd")"
+                   value="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" />
+            <span class="hint">Up to 7 days from today.</span>
+          </div>
+          <div class="field">
+            <label for="Slot">Time slot</label>
+            <select class="input select" id="Slot" name="Slot">
+              <option value="Morning">Morning, 9am – 12pm</option>
+              <option value="Afternoon">Afternoon, 12pm – 4pm</option>
+              <option value="Evening">Evening, 4pm – 8pm</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" type="submit"><icon name="calendar" size="16" /> Reschedule delivery</button>
+        </form>
+      </section>
+    }
+
+    <section class="panel">
+      <div class="panel-head"><h2>Label</h2><span class="hint">Print and stick on the box</span></div>
+      <div class="panel-body">
+        <div class="waybill" style="box-shadow:none">
+          <div class="waybill-row waybill-head"><strong style="font-variation-settings:'wdth' 70;font-size:1.8rem">@view.OriginCode → @view.DestinationCode</strong><span class="pill pill-muted">@Model.ServiceLevel</span></div>
+          <div class="waybill-row"><barcode value="@Model.AwbNumber" /><div class="mono" style="text-align:center;margin-top:.4rem;letter-spacing:.3em">@Model.AwbNumber</div></div>
+          <div class="waybill-row" style="font-size:.85rem"><strong>@Model.ReceiverName</strong><br />@Model.ReceiverAddress, @Model.ReceiverPincode<br />@Model.ReceiverPhone</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Details</h2></div>
+      <div class="panel-body">
+        <dl class="kv">
+          <dt>From</dt><dd>@Model.SenderName, @Model.SenderPincode</dd>
+          <dt>To</dt><dd>@Model.ReceiverName, @Model.ReceiverPincode</dd>
+          <dt>Parcels</dt><dd>@Model.Parcels.Count, @Model.ChargeableWeightKg.ToString("0.##") kg chargeable</dd>
+          <dt>Declared value</dt><dd>₹@Model.DeclaredValue.ToString("N0")@(Model.IsInsured ? ", insured" : "")</dd>
+          <dt>Price paid</dt><dd>₹@Model.Price.ToString("N2")</dd>
+          <dt>Attempts</dt><dd>@Model.DeliveryAttempts.Count of @Shipment.MaxDeliveryAttempts</dd>
+        </dl>
+      </div>
+    </section>
+  </div>
+</div>

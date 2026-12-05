@@ -1,0 +1,51 @@
+@model LoginViewModel
+@inject IWebHostEnvironment Env
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = "_AuthLayout";
+    var demo = new[]
+    {
+        ("Customer", "customer@couriertrack.dev"),
+        ("Hub staff, Bengaluru", "hub@couriertrack.dev"),
+        ("Delivery agent, Delhi", "agent@couriertrack.dev"),
+        ("Admin", "admin@couriertrack.dev"),
+    };
+}
+
+<form method="post" asp-action="Login" novalidate>
+  <div>
+    <h1>Sign in</h1>
+    <p class="muted" style="margin-top:.35rem">New here? <a asp-action="Register">Create a customer account</a>.</p>
+  </div>
+
+  <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+  <input type="hidden" asp-for="ReturnUrl" />
+
+  <div class="field">
+    <label asp-for="Email"></label>
+    <input asp-for="Email" class="input" autocomplete="username" autofocus />
+    <span asp-validation-for="Email" class="field-validation-error"></span>
+  </div>
+  <div class="field">
+    <label asp-for="Password"></label>
+    <input asp-for="Password" class="input" autocomplete="current-password" />
+    <span asp-validation-for="Password" class="field-validation-error"></span>
+  </div>
+
+  <button class="btn btn-primary" type="submit" style="justify-content:center">Sign in</button>
+
+  @if (Env.IsDevelopment())
+  {
+    <div class="demo-logins">
+      <div class="label-sm">Demo accounts (development only)</div>
+      @foreach (var (label, email) in demo)
+      {
+        <button type="button" data-demo-login="@email" data-pw="@CourierTrack.Infrastructure.Data.DbSeeder.DemoPassword">
+          <span>@label</span><span class="muted mono" style="font-size:.75rem">@email</span>
+        </button>
+      }
+    </div>
+  }
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
