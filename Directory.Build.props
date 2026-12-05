@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Company>CourierTrack</Company>
+    <Product>CourierTrack</Product>
+  </PropertyGroup>
+  <PropertyGroup>
+    <EfVersion>10.0.15</EfVersion>
+    <AspNetVersion>10.0.15</AspNetVersion>
+  </PropertyGroup>
+</Project>
