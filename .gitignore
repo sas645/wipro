@@ -480,3 +480,11 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# CourierTrack: local-only files
+.claude/
+.env
+**/wwwroot/uploads/
+local.settings.json
+*.local.json
+
