@@ -130,7 +130,7 @@ textarea.input { height: auto; min-height: 5.5rem; padding: .7rem .85rem; resize
 .brand:hover { text-decoration: none; }
 .brand-mark { width: 2rem; height: 2rem; border-radius: 7px; background: var(--ink); display: grid; place-items: center; color: var(--yellow); }
 .site-nav nav { display: flex; gap: 1.5rem; align-items: center; }
-.site-nav nav a { color: var(--ink-2); font-weight: 500; font-size: var(--t-sm); }
+.site-nav nav a:not(.btn) { color: var(--ink-2); font-weight: 500; font-size: var(--t-sm); }
 
 .hero { max-width: 1200px; margin: 0 auto; padding: 3rem 1.5rem 4rem; display: grid; grid-template-columns: 1.05fr .95fr; gap: 4rem; align-items: center; }
 .hero h1 {
@@ -337,7 +337,7 @@ table.data tbody tr:hover { background: #F7F9FB; }
 .timeline li:last-child::before { display: none; }
 .timeline time { font-size: var(--t-xs); color: var(--muted); text-align: right; padding-top: .15rem; font-variant-numeric: tabular-nums; }
 .timeline .dot { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--surface); border: 2.5px solid var(--ink); position: relative; z-index: 1; }
-.timeline li:first-child .dot { background: var(--yellow); }
+.timeline li:first-child .dot:not(.k-delivered):not(.k-failed):not(.k-rescheduled) { background: var(--yellow); }
 .timeline .dot.k-delivered { background: var(--ok); border-color: var(--ok); }
 .timeline .dot.k-failed { background: var(--bad); border-color: var(--bad); }
 .timeline .dot.k-rescheduled { background: var(--warn-wash); border-color: var(--warn); }
@@ -391,6 +391,8 @@ table.data tbody tr:hover { background: #F7F9FB; }
 /* ---------- auth ---------- */
 .auth { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
 .auth-art { background: var(--ink); color: #fff; padding: 3rem; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+.auth-art .brand { color: #fff; }
+.auth-art .brand-mark { background: var(--yellow); color: var(--ink); }
 .auth-art h2 { font-size: clamp(2rem, 3.5vw, 3rem); font-weight: 800; font-variation-settings: "wdth" 78; letter-spacing: -.03em; line-height: 1; max-width: 24rem; }
 .auth-art p { color: #AEB8C2; margin-top: 1rem; max-width: 26rem; }
 .auth-art .stack { display: grid; gap: .75rem; max-width: 22rem; }

@@ -1,0 +1,71 @@
+# Local run of the whole M2 system:  docker compose up --build
+# Web app http://localhost:8080 · Gateway http://localhost:5000
+# Dev-only secrets come from .env (copy .env.example). In Azure they live in Key Vault.
+name: couriertrack
+
+x-common-env: &common-env
+  ASPNETCORE_ENVIRONMENT: Docker
+  Jwt__Key: ${JWT_KEY:-dev-only-signing-key-change-me-in-key-vault-0123456789}
+  Internal__ApiKey: ${INTERNAL_API_KEY:-dev-internal-key}
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:-Your_strong_Pass123}
+    ports: ["1433:1433"]
+    volumes: [sqldata:/var/opt/mssql]
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  shipment-api:
+    build: { context: ., dockerfile: src/Services/Shipment.Api/Dockerfile }
+    environment:
+      <<: *common-env
+      ConnectionStrings__CourierDb: Server=sqlserver;Database=CourierTrack_Shipments;User Id=sa;Password=${SA_PASSWORD:-Your_strong_Pass123};TrustServerCertificate=True;MultipleActiveResultSets=True
+      EventBus__Subscribers__0: http://tracking-api:8080
+      EventBus__Subscribers__1: http://notification-api:8080
+    depends_on: [sqlserver]
+    restart: on-failure
+
+  tracking-api:
+    build: { context: ., dockerfile: src/Services/Tracking.Api/Dockerfile }
+    environment:
+      <<: *common-env
+      ConnectionStrings__TrackingDb: Server=sqlserver;Database=CourierTrack_Tracking;User Id=sa;Password=${SA_PASSWORD:-Your_strong_Pass123};TrustServerCertificate=True
+      Redis__ConnectionString: redis:6379
+    depends_on: [sqlserver, redis]
+    restart: on-failure
+
+  notification-api:
+    build: { context: ., dockerfile: src/Services/Notification.Api/Dockerfile }
+    environment:
+      <<: *common-env
+      ConnectionStrings__NotificationDb: Server=sqlserver;Database=CourierTrack_Notifications;User Id=sa;Password=${SA_PASSWORD:-Your_strong_Pass123};TrustServerCertificate=True
+    depends_on: [sqlserver]
+    restart: on-failure
+
+  gateway:
+    build: { context: ., dockerfile: src/Gateway/CourierTrack.Gateway/Dockerfile }
+    environment:
+      <<: *common-env
+      Cors__Origins__0: http://localhost:8080
+    ports: ["5000:8080"]
+    depends_on: [shipment-api, tracking-api, notification-api]
+
+  web:
+    build: { context: ., dockerfile: src/CourierTrack.Web/Dockerfile }
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__CourierDb: Server=sqlserver;Database=CourierTrack;User Id=sa;Password=${SA_PASSWORD:-Your_strong_Pass123};TrustServerCertificate=True;MultipleActiveResultSets=True
+      Gateway__BaseUrl: http://gateway:8080
+      FeatureManagement__UseMicroservices: "true"
+    ports: ["8080:8080"]
+    depends_on: [sqlserver, gateway]
+    restart: on-failure
+
+volumes:
+  sqldata:

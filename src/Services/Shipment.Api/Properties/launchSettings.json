@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "Shipment.Api": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5101",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}

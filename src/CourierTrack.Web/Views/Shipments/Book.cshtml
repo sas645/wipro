@@ -16,7 +16,7 @@
   </div>
 </div>
 
-<form method="post" action="/book" id="book-form" data-quote-url="@Url.Action("Quote", "Shipments")">
+<form method="post" action="/book" asp-antiforgery="true" id="book-form" data-quote-url="@Url.Action("Quote", "Shipments")">
   <div class="book-grid">
     <div class="panel">
       <div asp-validation-summary="ModelOnly" class="validation-summary-errors" style="padding:1rem 1.5rem 0"></div>

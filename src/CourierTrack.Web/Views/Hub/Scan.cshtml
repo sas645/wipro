@@ -17,7 +17,7 @@
 </div>
 
 <div class="scan-grid">
-  <form id="scan-form" method="post" action="/hub/scan" class="waybill scanner" autocomplete="off">
+  <form id="scan-form" method="post" action="/hub/scan" asp-antiforgery="true" class="waybill scanner" autocomplete="off">
     <span class="scan-beam" aria-hidden="true"></span>
     <div class="waybill-row waybill-head">
       <span class="waybill-title">SCAN</span>

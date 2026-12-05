@@ -1,7 +1,9 @@
 @model TrackingView
 @{
-    var eta = Model.RescheduledFor ?? Model.PromisedDate;
     var delivered = Model.Status == ShipmentStatus.Delivered;
+    var eta = delivered
+        ? Model.Steps.FirstOrDefault(s => s.Kind == "delivered")?.At.ToLocalTime() ?? Model.PromisedDate
+        : Model.RescheduledFor ?? Model.PromisedDate;
     var failed = Model.Status is ShipmentStatus.DeliveryFailed or ShipmentStatus.ReturnedToOrigin;
     var slot = Model.RescheduledSlot switch { DeliverySlot.Morning => "9am – 12pm", DeliverySlot.Afternoon => "12pm – 4pm", DeliverySlot.Evening => "4pm – 8pm", _ => null };
 }
@@ -26,7 +28,7 @@
 
     <div class="waybill-split">
       <div class="waybill-row">
-        <span class="label-sm">@(delivered ? "Delivered" : Model.RescheduledFor is not null ? "Rescheduled for" : "Expected by")</span>
+        <span class="label-sm">@(delivered ? "Delivered on" : Model.Status is ShipmentStatus.ReturnedToOrigin or ShipmentStatus.Cancelled ? "Was due" : Model.RescheduledFor is not null ? "Rescheduled for" : "Expected by")</span>
         <div class="eta"><strong>@eta.ToString("dddd, d MMM")</strong></div>
         @if (slot is not null) { <span class="hint">Between @slot</span> }
       </div>

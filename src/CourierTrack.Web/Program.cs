@@ -64,7 +64,7 @@ builder.Services.AddSession(o =>
 
 builder.Services.Configure<RouteOptions>(o =>
 {
-    o.LowercaseUrls = true;
+    o.LowercaseUrls = false; // keep AWB numbers upper-case in links
     o.ConstraintMap["awb"] = typeof(AwbRouteConstraint); // custom route constraint
 });
 

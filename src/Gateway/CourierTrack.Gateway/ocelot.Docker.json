@@ -1,0 +1,14 @@
+{
+  "Routes": [
+    { "UpstreamPathTemplate": "/auth/token", "UpstreamHttpMethod": [ "POST" ], "DownstreamPathTemplate": "/api/auth/token", "DownstreamScheme": "http", "DownstreamHostAndPorts": [ { "Host": "shipment-api", "Port": 8080 } ] },
+    { "UpstreamPathTemplate": "/shipments/quote", "UpstreamHttpMethod": [ "POST" ], "DownstreamPathTemplate": "/api/shipments/quote", "DownstreamScheme": "http", "DownstreamHostAndPorts": [ { "Host": "shipment-api", "Port": 8080 } ] },
+    { "UpstreamPathTemplate": "/shipments/{everything}", "UpstreamHttpMethod": [ "GET", "POST" ], "DownstreamPathTemplate": "/api/shipments/{everything}", "DownstreamScheme": "http", "DownstreamHostAndPorts": [ { "Host": "shipment-api", "Port": 8080 } ], "AuthenticationOptions": { "AuthenticationProviderKeys": [ "Bearer" ] } },
+    { "UpstreamPathTemplate": "/shipments", "UpstreamHttpMethod": [ "POST" ], "DownstreamPathTemplate": "/api/shipments", "DownstreamScheme": "http", "DownstreamHostAndPorts": [ { "Host": "shipment-api", "Port": 8080 } ], "AuthenticationOptions": { "AuthenticationProviderKeys": [ "Bearer" ] }, "RouteClaimsRequirement": { "role": "Customer" } },
+    { "UpstreamPathTemplate": "/scans", "UpstreamHttpMethod": [ "POST" ], "DownstreamPathTemplate": "/api/scans", "DownstreamScheme": "http", "DownstreamHostAndPorts": [ { "Host": "shipment-api", "Port": 8080 } ], "AuthenticationOptions": { "AuthenticationProviderKeys": [ "Bearer" ] } },
+    { "UpstreamPathTemplate": "/deliveries/{everything}", "UpstreamHttpMethod": [ "GET", "POST" ], "DownstreamPathTemplate": "/api/deliveries/{everything}", "DownstreamScheme": "http", "DownstreamHostAndPorts": [ { "Host": "shipment-api", "Port": 8080 } ], "AuthenticationOptions": { "AuthenticationProviderKeys": [ "Bearer" ] } },
+    { "UpstreamPathTemplate": "/hubs", "UpstreamHttpMethod": [ "GET" ], "DownstreamPathTemplate": "/api/hubs", "DownstreamScheme": "http", "DownstreamHostAndPorts": [ { "Host": "shipment-api", "Port": 8080 } ] },
+    { "UpstreamPathTemplate": "/tracking/{awb}", "UpstreamHttpMethod": [ "GET" ], "DownstreamPathTemplate": "/api/tracking/{awb}", "DownstreamScheme": "http", "DownstreamHostAndPorts": [ { "Host": "tracking-api", "Port": 8080 } ] },
+    { "UpstreamPathTemplate": "/notifications/{awb}", "UpstreamHttpMethod": [ "GET" ], "DownstreamPathTemplate": "/api/notifications/{awb}", "DownstreamScheme": "http", "DownstreamHostAndPorts": [ { "Host": "notification-api", "Port": 8080 } ], "AuthenticationOptions": { "AuthenticationProviderKeys": [ "Bearer" ] } }
+  ],
+  "GlobalConfiguration": { "BaseUrl": "http://localhost:5000" }
+}
