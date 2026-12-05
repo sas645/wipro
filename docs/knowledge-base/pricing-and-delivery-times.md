@@ -11,7 +11,8 @@
    - National: 1,200 km or more
 3. **Base charge** covers the first 0.5 kg. Each further 0.5 kg adds the per-slab charge.
 4. **Fuel surcharge** of 12% on the base and weight charges.
-5. **Insurance** (optional): 1.5% of the declared value, minimum ₹50.
+5. **Insurance** (optional): 1.5% of the declared value, minimum ₹50. Insurance needs a declared value of
+   at least ₹500.
 6. **GST** at 18% on the total.
 
 ## Charges by service (₹)
