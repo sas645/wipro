@@ -1,0 +1,22 @@
+<!-- API-level policy for CourierTrack in Azure API Management.
+     Subscription key is required (set on the API). JWT is still validated by the Ocelot gateway behind it. -->
+<policies>
+  <inbound>
+    <base />
+    <rate-limit calls="120" renewal-period="60" />
+    <set-header name="X-Forwarded-Via" exists-action="override">
+      <value>apim</value>
+    </set-header>
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+    <set-header name="X-Powered-By" exists-action="delete" />
+    <set-header name="Server" exists-action="delete" />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

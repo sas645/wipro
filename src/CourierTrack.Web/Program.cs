@@ -22,6 +22,7 @@ if (builder.Configuration["AppConfig:Endpoint"] is { Length: > 0 } appConfig)
     builder.Configuration.AddAzureAppConfiguration(o => o
         .Connect(new Uri(appConfig), credential)
         .Select("CourierTrack:*")
+        .TrimKeyPrefix("CourierTrack:")   // shared key "CourierTrack:Gateway:BaseUrl" -> "Gateway:BaseUrl"
         .ConfigureKeyVault(k => k.SetCredential(credential))
         .UseFeatureFlags(f => f.SetRefreshInterval(TimeSpan.FromSeconds(30))));
     builder.Services.AddAzureAppConfiguration();

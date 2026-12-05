@@ -10,6 +10,30 @@ builder.AddKeyVaultIfConfigured();
 builder.Configuration.AddJsonFile("ocelot.json", optional: false, reloadOnChange: true)
                      .AddJsonFile($"ocelot.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true);
 
+// In Azure every service is its own App Service. Settings like Downstream:Shipment = "ct-dev-shipment.azurewebsites.net"
+// re-point the matching routes to https://<host>:443 without keeping a third copy of ocelot.json.
+var downstream = builder.Configuration.GetSection("Downstream");
+if (downstream.GetChildren().Any())
+{
+    var overrides = new Dictionary<string, string?>();
+    var routes = builder.Configuration.GetSection("Routes").GetChildren().ToList();
+    for (var i = 0; i < routes.Count; i++)
+    {
+        var service = (routes[i]["DownstreamHostAndPorts:0:Port"], routes[i]["DownstreamHostAndPorts:0:Host"]) switch
+        {
+            ("5101", _) or (_, "shipment-api") => "Shipment",
+            ("5102", _) or (_, "tracking-api") => "Tracking",
+            ("5103", _) or (_, "notification-api") => "Notification",
+            _ => null
+        };
+        if (service is null || downstream[service] is not { Length: > 0 } host) continue;
+        overrides[$"Routes:{i}:DownstreamScheme"] = "https";
+        overrides[$"Routes:{i}:DownstreamHostAndPorts:0:Host"] = host;
+        overrides[$"Routes:{i}:DownstreamHostAndPorts:0:Port"] = "443";
+    }
+    builder.Configuration.AddInMemoryCollection(overrides);
+}
+
 builder.Services.AddCourierJwt(builder.Configuration);   // same signing key as the services, scheme "Bearer"
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5080"])

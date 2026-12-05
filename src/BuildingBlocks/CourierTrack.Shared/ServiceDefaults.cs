@@ -22,11 +22,21 @@ public sealed class JwtOptions
 
 public static class ServiceDefaults
 {
-    /// <summary>Loads Key Vault secrets via managed identity when KeyVault:Uri is set (M3).</summary>
+    /// <summary>
+    /// M3: shared settings from Azure App Configuration (keys "CourierTrack:*", e.g. CourierTrack:Jwt:Issuer)
+    /// and secrets from Key Vault, both through the app's managed identity. Each is skipped when not configured,
+    /// so the service runs locally with appsettings only.
+    /// </summary>
     public static WebApplicationBuilder AddKeyVaultIfConfigured(this WebApplicationBuilder builder)
     {
+        var credential = new DefaultAzureCredential();
+        if (builder.Configuration["AppConfig:Endpoint"] is { Length: > 0 } endpoint)
+            builder.Configuration.AddAzureAppConfiguration(o => o
+                .Connect(new Uri(endpoint), credential)
+                .Select("CourierTrack:*")
+                .TrimKeyPrefix("CourierTrack:"));
         if (builder.Configuration["KeyVault:Uri"] is { Length: > 0 } uri)
-            builder.Configuration.AddAzureKeyVault(new Uri(uri), new DefaultAzureCredential());
+            builder.Configuration.AddAzureKeyVault(new Uri(uri), credential);
         return builder;
     }
 
