@@ -1,0 +1,75 @@
+@model IReadOnlyList<Shipment>
+@{
+    ViewData["Title"] = "Run sheet";
+    var podEnabled = ViewBag.PodEnabled is true;
+}
+
+<div class="page-head">
+  <div>
+    <h1>Today's run sheet</h1>
+    <p>@Model.Count parcel@(Model.Count == 1 ? "" : "s") out for delivery, sorted by pincode.</p>
+  </div>
+  @if (podEnabled) { <span class="pill pill-info"><icon name="camera" size="14" /> Proof photo on</span> }
+</div>
+
+@if (Model.Count == 0)
+{
+  <div class="panel"><div class="empty">
+    <strong>Nothing out for delivery</strong>
+    Parcels show up here once the hub scans them out for delivery.
+  </div></div>
+}
+
+<div class="run-list">
+  @foreach (var s in Model)
+  {
+    <article class="panel run-card panel-body">
+      <div>
+        <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+          <a class="cell-awb" href="/track/@s.AwbNumber">@s.AwbNumber</a>
+          <span class="hint">Attempt @(s.DeliveryAttempts.Count + 1) of @Shipment.MaxDeliveryAttempts</span>
+        </div>
+        <h3 style="margin-top:.4rem;font-size:1.1rem">@s.ReceiverName</h3>
+        <p class="muted" style="font-size:.9rem"><icon name="pin" size="14" /> @s.ReceiverAddress, @s.ReceiverPincode</p>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="tel:@s.ReceiverPhone"><icon name="phone" size="14" /> Call</a>
+
+      <details>
+        <summary>Record this attempt</summary>
+        <form class="attempt-form" method="post" action="/deliveries/attempt" enctype="multipart/form-data">
+          <input type="hidden" name="AwbNumber" value="@s.AwbNumber" />
+          <div class="segmented" style="grid-template-columns:1fr 1fr" role="radiogroup" aria-label="Outcome">
+            <input type="radio" id="ok-@s.Id" name="Outcome" value="Delivered" checked />
+            <label for="ok-@s.Id"><strong>Delivered</strong><span>Handed to receiver</span></label>
+            <input type="radio" id="fail-@s.Id" name="Outcome" value="Failed" />
+            <label for="fail-@s.Id"><strong>Not delivered</strong><span>Pick a reason below</span></label>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="reason-@s.Id">Reason if not delivered</label>
+              <select class="input select" id="reason-@s.Id" name="Reason">
+                <option value="">Choose a reason</option>
+                @foreach (var r in Enum.GetValues<FailureReason>())
+                {
+                  <option value="@r">@TrackingService.Humanize(r.ToString())</option>
+                }
+              </select>
+            </div>
+            @if (podEnabled)
+            {
+              <div class="field">
+                <label for="photo-@s.Id">Proof of delivery photo</label>
+                <input class="input" style="padding-top:.55rem" type="file" id="photo-@s.Id" name="ProofPhoto" accept="image/jpeg,image/png,image/webp" capture="environment" />
+              </div>
+            }
+          </div>
+          <div class="field">
+            <label for="notes-@s.Id">Notes</label>
+            <input class="input" id="notes-@s.Id" name="Notes" maxlength="300" placeholder="e.g. Left with security guard" />
+          </div>
+          <div><button class="btn btn-primary" type="submit"><icon name="check" size="16" /> Save attempt</button></div>
+        </form>
+      </details>
+    </article>
+  }
+</div>

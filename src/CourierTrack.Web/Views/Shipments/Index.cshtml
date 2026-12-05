@@ -1,0 +1,45 @@
+@model IReadOnlyList<Shipment>
+@{
+    ViewData["Title"] = "My shipments";
+    var active = Model.Count(s => !s.IsClosed);
+}
+
+<div class="page-head">
+  <div>
+    <h1>My shipments</h1>
+    <p>@(Model.Count == 0 ? "Nothing booked yet." : $"{active} on the move, {Model.Count - active} closed.")</p>
+  </div>
+  <a class="btn btn-primary" href="/book"><icon name="plus" /> Book a shipment</a>
+</div>
+
+<div class="panel">
+  @if (Model.Count == 0)
+  {
+    <div class="empty">
+      <strong>Book your first shipment</strong>
+      Enter the pickup and delivery pincodes and you'll see the price before you confirm.
+      <div><a class="btn btn-primary" href="/book"><icon name="plus" /> Book a shipment</a></div>
+    </div>
+  }
+  else
+  {
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>AWB</th><th>Route</th><th>Receiver</th><th>Status</th><th>Expected</th><th class="sr-only">Actions</th></tr></thead>
+        <tbody>
+          @foreach (var s in Model)
+          {
+            <tr>
+              <td><a class="cell-awb" href="/shipments/@s.AwbNumber">@s.AwbNumber</a><div class="hint">@s.ServiceLevel, ₹@s.Price.ToString("N0")</div></td>
+              <td class="cell-route">@s.OriginHub.City<icon name="arrow" size="14" />@s.DestinationHub.City</td>
+              <td>@s.ReceiverName</td>
+              <td><status-pill status="@s.Status" /></td>
+              <td>@((s.RescheduledFor ?? s.PromisedDate).ToString("ddd, d MMM"))</td>
+              <td style="text-align:right"><a class="btn btn-ghost btn-sm" href="/shipments/@s.AwbNumber">Open</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

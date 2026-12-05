@@ -1,0 +1,30 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <partial name="_Head" />
+</head>
+<body>
+  <partial name="_Icons" />
+  <div class="auth">
+    <aside class="auth-art">
+      <partial name="_Brand" />
+      <div>
+        <h2>@(ViewData["ArtTitle"] ?? "Pick up where the parcel left off.")</h2>
+        <p>@(ViewData["ArtText"] ?? "Customers, hub staff, delivery agents and admins all sign in here. Each of you lands on your own workspace.")</p>
+      </div>
+      <div class="stack" aria-hidden="true">
+        <div class="ticket" style="--rot:-2deg"><span class="mono">CT4821930562</span><span class="pill pill-live">Out for delivery</span></div>
+        <div class="ticket" style="--rot:1.5deg"><span class="mono">CT9031187204</span><span class="pill pill-info">At hub</span></div>
+        <div class="ticket" style="--rot:-1deg"><span class="mono">CT1773005941</span><span class="pill pill-ok">Delivered</span></div>
+      </div>
+    </aside>
+    <main class="auth-form" id="main">
+      @RenderBody()
+    </main>
+  </div>
+  <partial name="_Toasts" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="~/js/site.js" asp-append-version="true"></script>
+  @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,16 @@
+@model IReadOnlyList<Shipment>
+@if (Model.Count == 0)
+{
+  <tr><td colspan="6"><div class="empty"><strong>No shipments match</strong>Try a different AWB, phone number or status.</div></td></tr>
+}
+@foreach (var s in Model)
+{
+  <tr>
+    <td><a class="cell-awb" href="/track/@s.AwbNumber">@s.AwbNumber</a></td>
+    <td class="cell-route">@s.OriginHub.Code.Split('-')[0]<icon name="arrow" size="14" />@s.DestinationHub.Code.Split('-')[0]</td>
+    <td>@s.ReceiverName<div class="hint">@s.ReceiverPincode</div></td>
+    <td><status-pill status="@s.Status" /></td>
+    <td>@(s.CurrentHub?.Code ?? "–")</td>
+    <td class="muted">@s.LastUpdatedAt.ToLocalTime().ToString("d MMM, HH:mm")</td>
+  </tr>
+}

@@ -1,0 +1,75 @@
+@model FailedReportViewModel
+@{
+    ViewData["Title"] = "Failed deliveries";
+    var byReason = Model.Rows.GroupBy(r => r.FailureReason).Select(g => (Reason: g.Key, Count: g.Count())).OrderByDescending(x => x.Count).ToList();
+    var max = byReason.Count == 0 ? 1 : byReason.Max(x => x.Count);
+    var qs = $"?from={Model.From:yyyy-MM-dd}&to={Model.To:yyyy-MM-dd}" + (Model.HubId is { } h ? $"&hubId={h}" : "");
+}
+
+<div class="page-head">
+  <div>
+    <h1>Failed deliveries</h1>
+    <p>Every attempt that didn't end in a handover, from the <span class="mono" style="font-size:.85em">vw_FailedDeliveryReport</span> SQL view.</p>
+  </div>
+  <a class="btn btn-ink" href="/admin/reports/failed-deliveries.csv@(qs)"><icon name="download" size="16" /> Export CSV</a>
+</div>
+
+<div class="panel" style="margin-bottom:1.5rem">
+  <form class="panel-body filters" method="get">
+    <div class="field"><label for="from">From</label><input class="input" type="date" id="from" name="from" value="@Model.From.ToString("yyyy-MM-dd")" /></div>
+    <div class="field"><label for="to">To</label><input class="input" type="date" id="to" name="to" value="@Model.To.ToString("yyyy-MM-dd")" /></div>
+    <div class="field"><label for="hubId">Destination hub</label>
+      <select class="input select" id="hubId" name="hubId">
+        <option value="">All hubs</option>
+        @foreach (var hub in Model.Hubs) { <option value="@hub.Id" selected="@(Model.HubId == hub.Id)">@hub.Code, @hub.City</option> }
+      </select>
+    </div>
+    <div class="field"><label>&nbsp;</label><button class="btn btn-primary" type="submit">Apply</button></div>
+  </form>
+</div>
+
+@if (byReason.Count > 0)
+{
+  <section class="panel" style="margin-bottom:1.5rem">
+    <div class="panel-head"><h2>Why deliveries failed</h2><span class="hint">@Model.Rows.Count attempts</span></div>
+    <div class="panel-body" style="display:grid;gap:.7rem">
+      @foreach (var (reason, count) in byReason)
+      {
+        <div style="display:grid;grid-template-columns:11rem 1fr 2.5rem;gap:1rem;align-items:center;font-size:.9rem">
+          <span>@reason</span>
+          <div class="progress" style="height:12px"><i data-p="@(count * 100 / max)"></i></div>
+          <strong style="text-align:right">@count</strong>
+        </div>
+      }
+    </div>
+  </section>
+}
+
+<section class="panel">
+  @if (Model.Rows.Count == 0)
+  {
+    <div class="empty"><strong>No failed attempts in this period</strong>Widen the date range or pick another hub.</div>
+  }
+  else
+  {
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>AWB</th><th>Receiver</th><th>Hub</th><th>Attempt</th><th>Reason</th><th>Agent</th><th>When</th></tr></thead>
+        <tbody>
+          @foreach (var r in Model.Rows)
+          {
+            <tr>
+              <td><a class="cell-awb" href="/track/@r.AwbNumber">@r.AwbNumber</a></td>
+              <td>@r.ReceiverName<div class="hint">@r.ReceiverPhone</div></td>
+              <td>@r.HubCode<div class="hint">@r.HubCity</div></td>
+              <td>@r.AttemptNumber of @Shipment.MaxDeliveryAttempts</td>
+              <td><span class="pill pill-bad">@r.FailureReason</span>@if (!string.IsNullOrEmpty(r.Notes)) { <div class="hint" style="margin-top:.25rem">@r.Notes</div> }</td>
+              <td>@(r.AgentName ?? "–")</td>
+              <td class="muted">@r.AttemptedAt.ToLocalTime().ToString("d MMM, HH:mm")</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

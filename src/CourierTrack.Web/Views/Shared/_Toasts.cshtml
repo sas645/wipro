@@ -1,0 +1,10 @@
+<div class="toasts" id="toasts" aria-live="polite">
+  @if (TempData["Toast.Success"] is string ok)
+  {
+    <div class="toast" data-autoclose><icon name="check" /><span>@ok</span></div>
+  }
+  @if (TempData["Toast.Error"] is string err)
+  {
+    <div class="toast error" data-autoclose role="alert"><icon name="alert" /><span>@err</span></div>
+  }
+</div>

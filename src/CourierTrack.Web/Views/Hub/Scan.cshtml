@@ -1,0 +1,58 @@
+@model ScanViewModel
+@{
+    ViewData["Title"] = "Scan console";
+    var hubs = (IReadOnlyList<Hub>)ViewBag.Hubs;
+    var types = new[]
+    {
+        (ScanType.PickedUp, "Picked up"), (ScanType.HubInbound, "Inbound"), (ScanType.HubOutbound, "Outbound"),
+        (ScanType.OutForDelivery, "Out for delivery"), (ScanType.Exception, "Exception")
+    };
+}
+
+<div class="page-head">
+  <div>
+    <h1>Scan console</h1>
+    <p>Point a barcode scanner at the input, or type the AWB and press Enter. The field clears after each scan.</p>
+  </div>
+</div>
+
+<div class="scan-grid">
+  <form id="scan-form" method="post" action="/hub/scan" class="waybill scanner" autocomplete="off">
+    <span class="scan-beam" aria-hidden="true"></span>
+    <div class="waybill-row waybill-head">
+      <span class="waybill-title">SCAN</span>
+      <div class="field" style="min-width:14rem">
+        <label class="sr-only" asp-for="HubId">Hub</label>
+        <select asp-for="HubId" class="input select" style="height:2.3rem">
+          @foreach (var h in hubs) { <option value="@h.Id">@h.Code, @h.City</option> }
+        </select>
+      </div>
+    </div>
+    <div class="waybill-row">
+      <label class="label-sm" asp-for="AwbNumber">AWB number</label>
+      <input asp-for="AwbNumber" class="awb-input" placeholder="CT0000000000" maxlength="12" autofocus spellcheck="false" />
+    </div>
+    <div class="waybill-row">
+      <div class="segmented scan-types" role="radiogroup" aria-label="Scan type">
+        @foreach (var (t, label) in types)
+        {
+          <input type="radio" id="st-@((int)t)" name="ScanType" value="@t" checked="@(Model.ScanType == t)" />
+          <label for="st-@((int)t)"><strong>@label</strong></label>
+        }
+      </div>
+    </div>
+    <div class="waybill-row" style="display:flex;gap:.75rem">
+      <input asp-for="Remarks" class="input" placeholder="Remarks (optional), e.g. box damaged" />
+      <button class="btn btn-ink" type="submit"><icon name="scan" size="16" /> Record scan</button>
+    </div>
+  </form>
+
+  <section class="panel">
+    <div class="panel-head"><h2>This session</h2><span class="hint" id="scan-count">0 scans</span></div>
+    <ul class="feed" id="scan-feed">
+      <li class="settled" id="feed-empty"><span class="muted">Scans you record will appear here.</span></li>
+    </ul>
+  </section>
+</div>
+
+@section Scripts { <script src="~/js/scan.js" asp-append-version="true"></script> }

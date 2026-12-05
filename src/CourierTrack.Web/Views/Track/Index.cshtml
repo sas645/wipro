@@ -1,0 +1,46 @@
+@model TrackPageModel
+@{
+    ViewData["Title"] = Model.Awb is null ? "Track a parcel" : $"Tracking {Model.Awb}";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+
+<div class="@(signedIn ? "" : "track-page")">
+  @if (signedIn)
+  {
+    <div class="page-head"><div><h1>Track a parcel</h1><p>Anyone with the AWB number can see this page. Receiver names are masked.</p></div></div>
+  }
+  else
+  {
+    <h1 style="font-size:var(--t-3xl);font-weight:800;font-variation-settings:'wdth' 80;letter-spacing:-.03em;margin:1rem 0 1.5rem">Track a parcel</h1>
+  }
+
+  <form class="track-search" action="/track" method="get" data-track-form>
+    <div class="waybill">
+      <div class="waybill-row">
+        <label class="label-sm" for="awb">AWB number</label>
+        <input id="awb" name="awb" class="awb-input" value="@Model.Awb" placeholder="CT0000000000" maxlength="12"
+               autocomplete="off" spellcheck="false" autofocus />
+      </div>
+    </div>
+    <button class="btn btn-primary" type="submit" style="height:3.5rem"><icon name="search" /> Track</button>
+  </form>
+
+  @if (Model.Recent.Count > 0)
+  {
+    <div class="recent">
+      <span>Recently tracked</span>
+      @foreach (var a in Model.Recent) { <a class="chip" href="/track/@a" data-awb-chip="@a">@a</a> }
+    </div>
+  }
+
+  <div id="track-result" aria-live="polite">
+    @if (Model.Result is not null)
+    {
+      <partial name="_TrackingResult" model="Model.Result" />
+    }
+    else if (Model.Awb is not null)
+    {
+      <div class="result"><div class="notice notice-bad"><icon name="alert" /><span>No shipment found for @Model.Awb. Check the number on your label.</span></div></div>
+    }
+  </div>
+</div>
