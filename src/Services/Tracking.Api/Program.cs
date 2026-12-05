@@ -16,6 +16,13 @@ builder.Services.AddDbContext<TrackingDb>(o => o.UseSqlServer(builder.Configurat
 builder.Services.AddCourierCache(builder.Configuration);
 builder.Services.AddCourierJwt(builder.Configuration);
 builder.Services.AddScoped<TrackingProjector>();
+// Read-repair source: the Shipment service is the system of record for parcels Tracking has never seen.
+builder.Services.AddHttpClient(TrackingProjector.ShipmentClient, (sp, c) =>
+{
+    c.BaseAddress = new Uri(builder.Configuration["ShipmentApi:BaseUrl"] ?? "http://localhost:5101");
+    c.DefaultRequestHeaders.Add(InternalKey.Header, builder.Configuration[InternalKey.ConfigKey]);
+    c.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddSingleton<IAwbGenerator, AwbGenerator>();
 builder.Services.AddSubscriber<ParcelScanned>(builder.Configuration, Topics.ParcelEvents, Topics.TrackingSubscription,
     (sp, e, ct) => sp.GetRequiredService<TrackingProjector>().ApplyAsync(e, ct));
@@ -42,12 +49,12 @@ app.MapOpenApi();
 app.MapHealthChecks("/health");
 
 // Public: anyone with an AWB can track (receiver name is masked in the read model).
-app.MapGet("/api/tracking/{awb}", async (string awb, TrackingDb db, IDistributedCache cache, IAwbGenerator gen, CancellationToken ct) =>
+app.MapGet("/api/tracking/{awb}", async (string awb, TrackingDb db, TrackingProjector projector, IDistributedCache cache, IAwbGenerator gen, CancellationToken ct) =>
 {
     awb = awb.Trim().ToUpperInvariant();
     if (!gen.IsValid(awb)) return Results.Problem("Not a valid AWB number.", statusCode: 422);
 
-    var view = await cache.GetOrSetAsync(TrackingProjector.CacheKey(awb), () => TrackingProjector.LoadAsync(db, awb, ct), TimeSpan.FromMinutes(10), ct);
+    var view = await cache.GetOrSetAsync(TrackingProjector.CacheKey(awb), () => projector.LoadOrRepairAsync(awb, ct), TimeSpan.FromMinutes(10), ct);
     return view is null ? Results.NotFound() : Results.Ok(view);
 }).RequireRateLimiting("public").WithName("Track").AllowAnonymous();
 
@@ -102,9 +109,34 @@ public sealed class TrackingDb(DbContextOptions<TrackingDb> options) : DbContext
     }
 }
 
-public sealed class TrackingProjector(TrackingDb db, IDistributedCache cache, ILogger<TrackingProjector> logger)
+public sealed class TrackingProjector(TrackingDb db, IDistributedCache cache, IHttpClientFactory http, ILogger<TrackingProjector> logger)
 {
+    public const string ShipmentClient = "shipment";
     public static string CacheKey(string awb) => $"tracking:{awb}";
+
+    /// <summary>
+    /// Reads the projection; if this AWB was never projected (data older than the event bus, or a lost message),
+    /// pulls its history from the Shipment service once and replays it through the normal ApplyAsync path.
+    /// </summary>
+    public async Task<TrackingView?> LoadOrRepairAsync(string awb, CancellationToken ct)
+    {
+        var view = await LoadAsync(db, awb, ct);
+        if (view is not null) return view;
+        try
+        {
+            using var res = await http.CreateClient(ShipmentClient).GetAsync($"/internal/shipments/{awb}/history", ct);
+            if (!res.IsSuccessStatusCode) return null;
+            var history = await res.Content.ReadFromJsonAsync<List<ParcelScanned>>(ct) ?? [];
+            foreach (var e in history) await ApplyAsync(e, ct);
+            logger.LogInformation("Rebuilt tracking for {Awb} from {Count} events", awb, history.Count);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            logger.LogWarning(ex, "Shipment service unavailable; cannot rebuild tracking for {Awb}", awb);
+            return null;
+        }
+        return await LoadAsync(db, awb, ct);
+    }
 
     public async Task ApplyAsync(ParcelScanned e, CancellationToken ct)
     {

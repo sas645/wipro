@@ -37,6 +37,7 @@ services:
       <<: *common-env
       ConnectionStrings__TrackingDb: Server=sqlserver;Database=CourierTrack_Tracking;User Id=sa;Password=${SA_PASSWORD:-Your_strong_Pass123};TrustServerCertificate=True
       Redis__ConnectionString: redis:6379
+      ShipmentApi__BaseUrl: http://shipment-api:8080
     depends_on: [sqlserver, redis]
     restart: on-failure
 
@@ -55,6 +56,13 @@ services:
       Cors__Origins__0: http://localhost:8080
     ports: ["5000:8080"]
     depends_on: [shipment-api, tracking-api, notification-api]
+
+  mcp-server:
+    build: { context: ., dockerfile: src/Mcp/CourierTrack.McpServer/Dockerfile }
+    environment:
+      Gateway__BaseUrl: http://gateway:8080
+    ports: ["5200:8080"]
+    depends_on: [gateway]
 
   web:
     build: { context: ., dockerfile: src/CourierTrack.Web/Dockerfile }

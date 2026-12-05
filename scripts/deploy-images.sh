@@ -5,7 +5,7 @@ set -euo pipefail
 RG="$1"; PREFIX="$2"; ACR="$3"; TAG="$4"
 REG="$ACR.azurecr.io"
 
-for svc in web gateway shipment tracking notification; do
+for svc in web gateway shipment tracking notification mcp; do
   echo "Deploying $PREFIX-$svc -> $REG/couriertrack-$svc:$TAG"
   az webapp config container set \
     --resource-group "$RG" \

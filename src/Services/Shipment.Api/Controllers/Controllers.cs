@@ -200,6 +200,41 @@ public sealed class InternalController(IShipmentRepository repo, IUnitOfWork uow
         return list.Where(s => !s.IsClosed && s.Status != ShipmentStatus.Booked && s.LastUpdatedAt < cutoff).Select(s => s.ToSummary());
     }
 
+    /// <summary>
+    /// Full event history of one shipment, rebuilt from the system of record. Tracking calls this when it has
+    /// never seen an AWB (e.g. data that existed before the event bus did) so its read model can catch up.
+    /// Event ids are derived from the source rows, so applying the same history twice changes nothing.
+    /// </summary>
+    [HttpGet("{awb}/history")]
+    public async Task<ActionResult<IEnumerable<ParcelScanned>>> History(string awb, CancellationToken ct)
+    {
+        var s = await repo.GetByAwbAsync(awb, includeTimeline: true, ct);
+        if (s is null) return NotFound();
+
+        var events = new List<ParcelScanned> { At(s.ToEvent("Booked", s.OriginHub, "Shipment booked"), $"{awb}:booked", s.CreatedAt) };
+
+        // A multi-parcel shipment is scanned parcel by parcel; show each movement once.
+        events.AddRange(s.Parcels.SelectMany(p => p.ScanEvents)
+            .Where(e => e.ScanType != ScanType.Exception)
+            .GroupBy(e => (e.ScanType, e.HubId, e.ScannedAt.Ticks / TimeSpan.TicksPerMinute))
+            .Select(g => g.OrderBy(e => e.Id).First())
+            .Select(e => At(s.ToEvent(e.ScanType.ToString(), e.Hub, e.Remarks), $"{awb}:scan:{e.Id}", e.ScannedAt)));
+
+        events.AddRange(s.DeliveryAttempts.Select(a => At(
+            s.ToEvent(a.Outcome == AttemptOutcome.Delivered ? "Delivered" : "DeliveryFailed", s.DestinationHub,
+                a.Outcome == AttemptOutcome.Delivered ? $"Attempt {a.AttemptNumber}" : $"Attempt {a.AttemptNumber}: {a.FailureReason}"),
+            $"{awb}:attempt:{a.Id}", a.AttemptedAt)));
+
+        if (s.Status is ShipmentStatus.Rescheduled or ShipmentStatus.ReturnedToOrigin)
+            events.Add(At(s.ToEvent(s.Status.ToString(), s.Status == ShipmentStatus.Rescheduled ? s.DestinationHub : s.OriginHub, null),
+                $"{awb}:{s.Status}", s.LastUpdatedAt));
+
+        return events.OrderBy(e => e.OccurredAt).ToList();
+
+        static ParcelScanned At(ParcelScanned e, string key, DateTime when) =>
+            e with { EventId = new Guid(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(key))), OccurredAt = when };
+    }
+
     /// <summary>Durable function timeout: customer never rescheduled, so send the parcel back.</summary>
     [HttpPost("{awb}/return-to-origin")]
     public async Task<IActionResult> ReturnToOrigin(string awb, CancellationToken ct)
