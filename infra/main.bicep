@@ -1,4 +1,4 @@
-﻿// CourierTrack: one environment (dev or prod) in one resource group.
+// CourierTrack: one environment (dev or prod) in one resource group.
 //
 //   az deployment group create -g rg-couriertrack-dev -f infra/main.bicep -p infra/main.dev.bicepparam
 //
@@ -30,7 +30,7 @@ param publisherName string = 'CourierTrack'
 @description('Feature flag: lets delivery agents upload a proof-of-delivery photo')
 param proofOfDeliveryPhotoEnabled bool = true
 
-var apps = ['web', 'gateway', 'shipment', 'tracking', 'notification']
+var apps = ['web', 'gateway', 'shipment', 'tracking', 'notification', 'mcp']
 var kvName = '${prefix}-kv'
 var acrServer = '${acrName}${environment().suffixes.acrLoginServer}'
 var appHost = '${prefix}-{0}.azurewebsites.net'
@@ -241,9 +241,13 @@ var perApp = {
   ]
   tracking: [
     { name: 'ConnectionStrings__TrackingDb', value: '@Microsoft.KeyVault(VaultName=${kvName};SecretName=Sql-Tracking)' }
+    { name: 'ShipmentApi__BaseUrl', value: 'https://${format(appHost, 'shipment')}' }
   ]
   notification: [
     { name: 'ConnectionStrings__NotificationDb', value: '@Microsoft.KeyVault(VaultName=${kvName};SecretName=Sql-Notification)' }
+  ]
+  mcp: [
+    { name: 'Gateway__BaseUrl', value: 'https://${format(appHost, 'gateway')}' }
   ]
 }
 
@@ -392,6 +396,7 @@ resource ops 'Microsoft.ApiManagement/service/apis/operations@2022-08-01' = [for
 output appPrefix string = prefix
 output webUrl string = 'https://${format(appHost, 'web')}'
 output gatewayUrl string = 'https://${format(appHost, 'gateway')}'
+output mcpUrl string = 'https://${format(appHost, 'mcp')}/mcp'
 output apimUrl string = '${apim.properties.gatewayUrl}/couriertrack'
 output keyVaultUri string = kv.properties.vaultUri
 output appConfigEndpoint string = appConfig.properties.endpoint

@@ -56,6 +56,8 @@ jobs:
             dockerfile: src/Services/Tracking.Api/Dockerfile
           - image: couriertrack-notification
             dockerfile: src/Services/Notification.Api/Dockerfile
+          - image: couriertrack-mcp
+            dockerfile: src/Mcp/CourierTrack.McpServer/Dockerfile
     steps:
       - uses: actions/checkout@v4
       - uses: azure/login@v2
